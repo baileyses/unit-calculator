@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>퍼펙트계산기</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #111827;
+      --card-bg: #1f2933;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.15);
+      --text: #f9fafb;
+      --text-sub: #9ca3af;
+      --border: #374151;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 45%);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+    }
+
+    .title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    /* 작업 정보 영역 */
+    .job-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .job-input {
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+    }
+
+    .job-input::placeholder {
+      color: var(--text-sub);
+      font-size: 11px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 12px 12px 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .category {
+      margin-bottom: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(
+        90deg,
+        rgba(249, 115, 22, 0.12),
+        rgba(249, 115, 22, 0)
+      );
+    }
+
+    .category-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .category-toggle {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      width: 24px;
+      height: 24px;
+    }
+
+    .category-body {
+      padding: 6px 8px 10px;
+    }
+
+    .category.collapsed .category-body {
+      display: none;
+    }
+
+    /* 공통 표 스타일 (일반욕실/EP/커스텀) */
+    .item-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1.4fr)
+        minmax(0, 1fr)
+        minmax(0, 0.9fr)
+        minmax(0, 1.1fr);
+      column-gap: 6px;
+      align-items: center;
+    }
+
+    .item-grid.header {
+      font-size: 11px;
+      color: var(--text-sub);
+      padding: 4px 2px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    .item-row {
+      padding: 4px 2px;
+    }
+
+    .item-row + .item-row {
+      border-top: 1px dashed rgba(55, 65, 81, 0.7);
+    }
+
+    .item-name {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .item-input {
+      width: 100%;
+      font-size: 11px;
+      padding: 4px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      text-align: right;
+    }
+
+    .item-price {
+      font-size: 12px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-price.value {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 싱크대 전용 스타일 */
+    .sink-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sink-item {
+      padding: 6px 4px 8px;
+      border-radius: 10px;
+      border: 1px dashed rgba(55, 65, 81, 0.8);
+    }
+
+    .sink-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .sink-item-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sink-input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .sink-input-mm {
+      flex: 1;
+      font-size: 11px;
+      padding: 4px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      text-align: right;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #111827;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .sink-add-btn {
+      width: auto;
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    .sink-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .sink-chip {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 10px;
+      padding: 3px 8px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .sink-summary {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* 커스텀 항목 */
+    .custom-section {
+      margin-top: 14px;
+      padding: 10px 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .custom-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-sub);
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1.4fr)
+        minmax(0, 1fr)
+        minmax(0, 0.9fr)
+        minmax(0, 1.1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .custom-input {
+      font-size: 11px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      text-align: right;
+    }
+
+    .custom-input.text {
+      text-align: left;
+    }
+
+    .total-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: linear-gradient(
+        135deg,
+        var(--accent-soft),
+        rgba(15, 23, 42, 0.95)
+      );
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .total-value {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .estimate-section {
+      margin-top: 16px;
+    }
+
+    .estimate-textarea {
+      width: 100%;
+      min-height: 110px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.95);
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--text-sub);
+      resize: vertical;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="title">퍼펙트계산기</div>
+    <div class="subtitle">Perfect Team · Unit Calculator</div>
+
+    <!-- 작업 장소 / 날짜 -->
+    <div class="job-meta">
+      <input
+        id="jobLocation"
+        class="job-input"
+        type="text"
+        placeholder="작업 장소 (예: ○○아파트 101동 2103호)"
+      />
+      <input
+        id="jobDate"
+        class="job-input"
+        type="date"
+      />
+    </div>
+
+    <div class="card">
+
+      <!-- 싱크대 카테고리 (첫번째) -->
+      <section class="category" data-category="sink">
+        <div class="category-header">
+          <div class="category-name">싱크대</div>
+          <button type="button" class="category-toggle" aria-label="싱크대 접기/펼치기">▼</button>
+        </div>
+        <div class="category-body sink-body" id="sink-body">
+          <!-- 장 x1 -->
+          <div class="sink-item" data-sink-id="sink-j1">
+            <div class="sink-item-header">
+              <div class="sink-item-name">장 x1</div>
+            </div>
+            <div class="sink-input-row">
+              <input type="number" inputmode="numeric" class="sink-input-mm" />
+              <button type="button" class="btn sink-add-btn">추가</button>
+            </div>
+            <div class="sink-chip-row"></div>
+            <div class="sink-summary">
+              <span>합계: <span class="sink-sum-mm">0</span>mm</span>
+              <span>금액: <span class="sink-sum-price">0원</span></span>
+            </div>
+          </div>
+
+          <!-- 장 x2 -->
+          <div class="sink-item" data-sink-id="sink-j2">
+            <div class="sink-item-header">
+              <div class="sink-item-name">장 x2</div>
+            </div>
+            <div class="sink-input-row">
+              <input type="number" inputmode="numeric" class="sink-input-mm" />
+              <button type="button" class="btn sink-add-btn">추가</button>
+            </div>
+            <div class="sink-chip-row"></div>
+            <div class="sink-summary">
+              <span>합계: <span class="sink-sum-mm">0</span>mm</span>
+              <span>금액: <span class="sink-sum-price">0원</span></span>
+            </div>
+          </div>
+
+          <!-- 장 x3 -->
+          <div class="sink-item" data-sink-id="sink-j3">
+            <div class="sink-item-header">
+              <div class="sink-item-name">장 x3</div>
+            </div>
+            <div class="sink-input-row">
+              <input type="number" inputmode="numeric" class="sink-input-mm" />
+              <button type="button" class="btn sink-add-btn">추가</button>
+            </div>
+            <div class="sink-chip-row"></div>
+            <div class="sink-summary">
+              <span>합계: <span class="sink-sum-mm">0</span>mm</span>
+              <span>금액: <span class="sink-sum-price">0원</span></span>
+            </div>
+          </div>
+
+          <!-- 인조대리석 -->
+          <div class="sink-item" data-sink-id="sink-art">
+            <div class="sink-item-header">
+              <div class="sink-item-name">인조대리석</div>
+            </div>
+            <div class="sink-input-row">
+              <input type="number" inputmode="numeric" class="sink-input-mm" />
+              <button type="button" class="btn sink-add-btn">추가</button>
+            </div>
+            <div class="sink-chip-row"></div>
+            <div class="sink-summary">
+              <span>합계: <span class="sink-sum-mm">0</span>mm</span>
+              <span>금액: <span class="sink-sum-price">0원</span></span>
+            </div>
+          </div>
+
+          <!-- 천연대리석 -->
+          <div class="sink-item" data-sink-id="sink-natural">
+            <div class="sink-item-header">
+              <div class="sink-item-name">천연대리석</div>
+            </div>
+            <div class="sink-input-row">
+              <input type="number" inputmode="numeric" class="sink-input-mm" />
+              <button type="button" class="btn sink-add-btn">추가</button>
+            </div>
+            <div class="sink-chip-row"></div>
+            <div class="sink-summary">
+              <span>합계: <span class="sink-sum-mm">0</span>mm</span>
+              <span>금액: <span class="sink-sum-price">0원</span></span>
+            </div>
+          </div>
+
+          <!-- EP판 (개수 기준, 표 구조 재사용) -->
+          <div style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 6px;">
+            <div class="item-grid header">
+              <div>항목</div>
+              <div>치수</div>
+              <div>개수</div>
+              <div>금액</div>
+            </div>
+            <div class="item-grid item-row" data-item-id="sink-ep">
+              <div>
+                <div class="item-name">EP판</div>
+              </div>
+              <input type="number" inputmode="decimal" class="item-input js-dimension" />
+              <input type="number" inputmode="decimal" class="item-input js-qty" />
+              <div class="item-price js-price">-</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 일반욕실 카테고리 (두번째) -->
+      <section class="category" data-category="bathroom">
+        <div class="category-header">
+          <div class="category-name">일반욕실</div>
+          <button type="button" class="category-toggle" aria-label="일반욕실 접기/펼치기">▼</button>
+        </div>
+
+        <div class="category-body" id="bathroom-body">
+          <div class="item-grid header">
+            <div>항목</div>
+            <div>치수</div>
+            <div>개수</div>
+            <div>금액</div>
+          </div>
+
+          <!-- 기본철거 -->
+          <div class="item-grid item-row" data-item-id="bathroom-basic">
+            <div>
+              <div class="item-name">기본철거</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 거울 -->
+          <div class="item-grid item-row" data-item-id="bathroom-mirror">
+            <div>
+              <div class="item-name">거울</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 수건장 -->
+          <div class="item-grid item-row" data-item-id="bathroom-towel">
+            <div>
+              <div class="item-name">수건장</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 욕조 -->
+          <div class="item-grid item-row" data-item-id="bathroom-tub">
+            <div>
+              <div class="item-name">욕조</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 벽타일 -->
+          <div class="item-grid item-row" data-item-id="bathroom-walltile">
+            <div>
+              <div class="item-name">벽타일</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 바닥타일 -->
+          <div class="item-grid item-row" data-item-id="bathroom-floortile">
+            <div>
+              <div class="item-name">바닥타일</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 방수 -->
+          <div class="item-grid item-row" data-item-id="bathroom-waterproof">
+            <div>
+              <div class="item-name">방수</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+
+          <!-- 도기 (변기+세면대) -->
+          <div class="item-grid item-row" data-item-id="bathroom-ceramic">
+            <div>
+              <div class="item-name">도기</div>
+            </div>
+            <input type="number" inputmode="decimal" class="item-input js-dimension" />
+            <input type="number" inputmode="decimal" class="item-input js-qty" />
+            <div class="item-price js-price">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 커스텀 항목 추가 -->
+      <section class="custom-section">
+        <div class="custom-title">임의 항목 추가</div>
+        <div class="custom-grid">
+          <input id="custom-name" class="custom-input text" placeholder="항목명" />
+          <input id="custom-dimension" class="custom-input" type="number" inputmode="decimal" />
+          <input id="custom-qty" class="custom-input" type="number" inputmode="decimal" />
+          <input id="custom-price" class="custom-input" type="number" inputmode="decimal" />
+        </div>
+        <button id="addCustomItem" class="btn">+ 항목 추가</button>
+      </section>
+
+      <!-- 총 합계 -->
+      <div class="total-box">
+        <div>총 단가</div>
+        <div id="grandTotal" class="total-value">0원</div>
+      </div>
+
+      <!-- 견적 + 복사 -->
+      <section class="estimate-section">
+        <button class="btn" id="buildAndCopy">견적내고 복사하기</button>
+        <textarea id="estimateOutput" class="estimate-textarea"
+          placeholder="버튼을 누르면 견적 텍스트가 여기에 생성되고, 자동으로 복사됩니다."></textarea>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    /* ========= 싱크대 단가 정보 ========= */
+    const SINK_CONFIG = {
+      "sink-j1": {
+        name: "장 x1",
+        category: "싱크대",
+        ratePerMm: 10,   // 1m당 10,000원
+      },
+      "sink-j2": {
+        name: "장 x2",
+        category: "싱크대",
+        ratePerMm: 20,   // 1m당 20,000원
+      },
+      "sink-j3": {
+        name: "장 x3",
+        category: "싱크대",
+        ratePerMm: 30,   // 1m당 30,000원
+      },
+      "sink-art": {
+        name: "인조대리석",
+        category: "싱크대",
+        ratePerMm: 3,    // 1m당 3,000원
+      },
+      "sink-natural": {
+        name: "천연대리석",
+        category: "싱크대",
+        ratePerMm: 10,   // 1m당 10,000원
+      },
+    };
+
+    const sinkData = {};
+    Object.keys(SINK_CONFIG).forEach(id => {
+      sinkData[id] = [];
+    });
+
+    function formatKRW(num) {
+      if (!num) return "0원";
+      return num.toLocaleString("ko-KR") + "원";
+    }
+
+    function calcSinkItem(id) {
+      const cfg = SINK_CONFIG[id];
+      const list = sinkData[id] || [];
+      const sumMm = list.reduce((acc, v) => acc + v, 0);
+      const total = sumMm * (cfg ? cfg.ratePerMm : 0);
+      return { sumMm, total };
+    }
+
+    function updateSinkItemUI(id) {
+      const itemEl = document.querySelector(`.sink-item[data-sink-id="${id}"]`);
+      if (!itemEl) return;
+      const chipsEl = itemEl.querySelector(".sink-chip-row");
+      const sumMmEl = itemEl.querySelector(".sink-sum-mm");
+      const sumPriceEl = itemEl.querySelector(".sink-sum-price");
+
+      const list = sinkData[id] || [];
+      chipsEl.innerHTML = "";
+
+      list.forEach((mm, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sink-chip";
+        btn.textContent = mm + "mm";
+        btn.dataset.sinkId = id;
+        btn.dataset.length = mm;
+        btn.dataset.index = index;
+        chipsEl.appendChild(btn);
+      });
+
+      const { sumMm, total } = calcSinkItem(id);
+      sumMmEl.textContent = sumMm;
+      sumPriceEl.textContent = formatKRW(total);
+    }
+
+    function getSinkGrandTotal() {
+      let total = 0;
+      Object.keys(SINK_CONFIG).forEach(id => {
+        total += calcSinkItem(id).total;
+      });
+      return total;
+    }
+
+    /* ========= 일반욕실/임의/EP 단가 정보 ========= */
+
+    const ITEM_CONFIG = {
+      // 일반욕실
+      "bathroom-basic": {
+        name: "기본철거",
+        category: "일반욕실",
+        mode: "qty",
+        price: 120000,
+      },
+      "bathroom-mirror": {
+        name: "거울",
+        category: "일반욕실",
+        mode: "qty",
+        price: 10000,
+      },
+      "bathroom-towel": {
+        name: "수건장",
+        category: "일반욕실",
+        mode: "qty",
+        price: 10000,
+      },
+      "bathroom-tub": {
+        name: "욕조",
+        category: "일반욕실",
+        mode: "qty",
+        price: 80000,
+      },
+      "bathroom-walltile": {
+        name: "벽타일",
+        category: "일반욕실",
+        mode: "qty",
+        price: 80000,
+      },
+      "bathroom-floortile": {
+        name: "바닥타일",
+        category: "일반욕실",
+        mode: "qty",
+        price: 250000,
+      },
+      "bathroom-waterproof": {
+        name: "방수",
+        category: "일반욕실",
+        mode: "qty",
+        price: 100000,
+      },
+      "bathroom-ceramic": {
+        name: "도기",
+        category: "일반욕실",
+        mode: "qty",
+        price: 30000,
+      },
+      // 싱크대 쪽 EP판
+      "sink-ep": {
+        name: "EP판",
+        category: "싱크대",
+        mode: "qty",
+        price: 7000,
+      },
+    };
+
+    function calcItemTotal(cfg, dim, qty) {
+      const d = Number(dim) || 0;
+      const q = Number(qty) || 0;
+
+      if (!cfg || !cfg.price) return 0;
+
+      switch (cfg.mode) {
+        case "qty":
+          return cfg.price * q;
+        case "dim":
+          return cfg.price * d;
+        case "dim-qty":
+          return cfg.price * d * (q || 1);
+        case "manual":
+          if (d && q) return cfg.price * d * q;
+          if (d)      return cfg.price * d;
+          if (q)      return cfg.price * q;
+          return 0;
+        default:
+          return 0;
+      }
+    }
+
+    function updateAllTotals() {
+      let classicTotal = 0;
+
+      document.querySelectorAll(".item-row").forEach(row => {
+        const id   = row.dataset.itemId;
+        const cfg  = ITEM_CONFIG[id];
+        const dim  = row.querySelector(".js-dimension").value;
+        const qty  = row.querySelector(".js-qty").value;
+        const total = calcItemTotal(cfg, dim, qty);
+
+        const p = row.querySelector(".js-price");
+        if (!total) {
+          p.textContent = "-";
+          p.classList.remove("value");
+        } else {
+          p.textContent = total.toLocaleString("ko-KR");
+          p.classList.add("value");
+        }
+
+        classicTotal += total;
+      });
+
+      const sinkTotal = getSinkGrandTotal();
+      const grand = classicTotal + sinkTotal;
+      document.getElementById("grandTotal").textContent = formatKRW(grand);
+    }
+
+    /* ========= 날짜 포맷 ========= */
+    function formatDateLabel(value) {
+      if (!value) return "";
+      const [y, m, d] = value.split("-");
+      if (!y || !m || !d) return value;
+      return `${y}.${m}.${d}`;
+    }
+
+    /* ========= 견적 텍스트 ========= */
+
+    function buildEstimateText() {
+      const loc = (document.getElementById("jobLocation").value || "").trim();
+      const dateRaw = document.getElementById("jobDate").value;
+      const dateLabel = formatDateLabel(dateRaw);
+
+      let lines = ["[퍼펙트 팀 견적]"];
+
+      if (loc) lines.push(`작업장소: ${loc}`);
+      if (dateLabel) lines.push(`작업일자: ${dateLabel}`);
+      lines.push("");
+
+      let grand = 0;
+
+      // 1) 싱크대 (장/대리석)
+      Object.keys(SINK_CONFIG).forEach(id => {
+        const cfg = SINK_CONFIG[id];
+        const { sumMm, total } = calcSinkItem(id);
+        if (!total) return;
+
+        grand += total;
+
+        const ratePerMeter = cfg.ratePerMm * 1000;
+        const meters = sumMm / 1000;
+
+        const detail =
+          `${sumMm}mm (약 ${meters.toFixed(2)}m) × ${ratePerMeter.toLocaleString("ko-KR")}원/m`;
+
+        lines.push(
+          `${cfg.category} - ${cfg.name}: ${detail} = ${total.toLocaleString(
+            "ko-KR"
+          )}원`
+        );
+      });
+
+      // 2) 일반욕실 + EP + 커스텀
+      document.querySelectorAll(".item-row").forEach(row => {
+        const id  = row.dataset.itemId;
+        const cfg = ITEM_CONFIG[id];
+        if (!cfg) return;
+
+        const dim = Number(row.querySelector(".js-dimension").value || 0);
+        const qty = Number(row.querySelector(".js-qty").value || 0);
+
+        const total = calcItemTotal(cfg, dim, qty);
+        if (!total) return;
+
+        grand += total;
+
+        let detail = "";
+        if (cfg.mode === "qty") {
+          detail = `${qty}ea × ${cfg.price.toLocaleString("ko-KR")}원`;
+        } else if (cfg.mode === "dim") {
+          detail = `${dim} × ${cfg.price.toLocaleString("ko-KR")}원`;
+        } else if (cfg.mode === "dim-qty") {
+          detail = `${dim} × ${qty}ea × ${cfg.price.toLocaleString("ko-KR")}원`;
+        } else if (cfg.mode === "manual") {
+          if (dim && qty) {
+            detail = `${dim} × ${qty} × ${cfg.price.toLocaleString("ko-KR")}원`;
+          } else if (dim) {
+            detail = `${dim} × ${cfg.price.toLocaleString("ko-KR")}원`;
+          } else if (qty) {
+            detail = `${qty}ea × ${cfg.price.toLocaleString("ko-KR")}원`;
+          } else {
+            detail = `${cfg.price.toLocaleString("ko-KR")}원`;
+          }
+        }
+
+        lines.push(
+          `${cfg.category} - ${cfg.name}: ${detail} = ${total.toLocaleString(
+            "ko-KR"
+          )}원`
+        );
+      });
+
+      lines.push("----------------------");
+      lines.push(`총 합계: ${grand.toLocaleString("ko-KR")}원`);
+
+      return lines.join("\n");
+    }
+
+    /* ========= 커스텀 항목 추가 ========= */
+
+    let customItemIndex = 1;
+
+    function createCustomItemConfig(name, price) {
+      const id = "custom-" + customItemIndex++;
+      ITEM_CONFIG[id] = {
+        name,
+        category: "임의",
+        mode: "manual",
+        price: Number(price),
+      };
+      return id;
+    }
+
+    function appendCustomRow(id, dim, qty) {
+      const container = document.getElementById("bathroom-body");
+
+      const row = document.createElement("div");
+      row.className = "item-grid item-row";
+      row.dataset.itemId = id;
+
+      row.innerHTML = `
+        <div>
+          <div class="item-name">${ITEM_CONFIG[id].name}</div>
+        </div>
+        <input type="number" inputmode="decimal" class="item-input js-dimension" value="${dim || ""}" />
+        <input type="number" inputmode="decimal" class="item-input js-qty" value="${qty || ""}" />
+        <div class="item-price js-price">-</div>
+      `;
+
+      container.appendChild(row);
+
+      row.querySelectorAll(".item-input").forEach(input => {
+        input.addEventListener("input", updateAllTotals);
+      });
+
+      updateAllTotals();
+    }
+
+    /* ========= 이벤트 연결 ========= */
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // 날짜 기본값 오늘로 세팅
+      const dateInput = document.getElementById("jobDate");
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+      // 싱크대: 추가 버튼
+      document.querySelectorAll(".sink-add-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const itemEl = btn.closest(".sink-item");
+          const id = itemEl.dataset.sinkId;
+          const input = itemEl.querySelector(".sink-input-mm");
+          const value = Number(input.value);
+
+          if (!value) {
+            alert("치수를 입력하세요 (mm)");
+            return;
+          }
+
+          sinkData[id].push(value);
+          input.value = "";
+          updateSinkItemUI(id);
+          updateAllTotals();
+        });
+      });
+
+      // 싱크대: 칩 클릭 → 인조/천연대리석에 복사
+      document.querySelector(".sink-body").addEventListener("click", (e) => {
+        const target = e.target;
+        if (!target.classList.contains("sink-chip")) return;
+
+        const length = Number(target.dataset.length || 0);
+        if (!length) return;
+
+        const choice = window.prompt(
+          "이 치수를 어디에 추가할까요?\n" +
+          "1: 인조대리석\n" +
+          "2: 천연대리석\n" +
+          "그 외: 취소"
+        );
+
+        let destId = null;
+        if (choice === "1") destId = "sink-art";
+        else if (choice === "2") destId = "sink-natural";
+        else return;
+
+        sinkData[destId].push(length);
+        updateSinkItemUI(destId);
+        updateAllTotals();
+      });
+
+      // 일반욕실 + EP + 커스텀 기반 입력 이벤트
+      document.querySelectorAll(".item-input")
+        .forEach(input => input.addEventListener("input", updateAllTotals));
+
+      // 카테고리 접기/펼치기
+      document.querySelectorAll(".category-toggle").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cat = btn.closest(".category");
+          const collapsed = cat.classList.toggle("collapsed");
+          btn.textContent = collapsed ? "▶" : "▼";
+        });
+      });
+
+      // 커스텀 항목 추가
+      document.getElementById("addCustomItem").addEventListener("click", () => {
+        const nameEl  = document.getElementById("custom-name");
+        const dimEl   = document.getElementById("custom-dimension");
+        const qtyEl   = document.getElementById("custom-qty");
+        const priceEl = document.getElementById("custom-price");
+
+        const name  = nameEl.value.trim();
+        const dim   = dimEl.value.trim();
+        const qty   = qtyEl.value.trim();
+        const price = priceEl.value.trim();
+
+        if (!name || !price) {
+          alert("항목명과 단가는 필수입니다.");
+          return;
+        }
+
+        const id = createCustomItemConfig(name, price);
+        appendCustomRow(id, dim, qty);
+
+        nameEl.value = "";
+        dimEl.value = "";
+        qtyEl.value = "";
+        priceEl.value = "";
+      });
+
+      // 견적내고 복사하기
+      document.getElementById("buildAndCopy").addEventListener("click", () => {
+        updateAllTotals();
+
+        const ta = document.getElementById("estimateOutput");
+        ta.value = buildEstimateText();
+        ta.select();
+
+        try {
+          const ok = document.execCommand("copy");
+          if (ok) {
+            alert("견적이 복사되었습니다. 카톡/문자에 바로 붙여넣으시면 됩니다.");
+          } else {
+            alert("자동 복사에 실패했습니다. 텍스트를 길게 눌러 직접 복사해 주세요.");
+          }
+        } catch (e) {
+          alert("자동 복사에 실패했습니다. 텍스트를 길게 눌러 직접 복사해 주세요.");
+        }
+      });
+
+      // 초기 렌더
+      Object.keys(SINK_CONFIG).forEach(updateSinkItemUI);
+      updateAllTotals();
+    });
+  </script>
+</body>
+</html>
